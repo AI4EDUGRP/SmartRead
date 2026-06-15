@@ -1,0 +1,156 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model user {
+  id         String @id @default(cuid())
+  name       String 
+  passwd     String 
+  email      String @unique 
+  deleted    Int    @default(0)
+  createtime String 
+  updatetime DateTime @updatedAt
+
+  papers     Paper[]
+  readingLogs ReadingLog[]
+  chatSessions ChatSession[]
+  cognitiveMaps CognitiveMap[]
+}
+
+model Paper {
+  id             String   @id
+  title          String
+  filePath       String
+  originalName   String
+  description    String? 
+  totalPages     Int      @default(0)
+  
+  // 当前阅读状态 - 修改为滚动位置
+  scrollPosition Float    @default(0)     // 滚动位置百分比 (0-100)
+  currentPage    Int      @default(1)     // 当前页码（可选，辅助信息）
+  readingTime    Int      @default(0)     // 总阅读时间（秒）
+  lastReadAt     DateTime @default(now()) // 最后阅读时间
+  
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  
+  user           user     @relation(fields: [userId], references: [id])
+  userId         String
+  
+  // 详细阅读记录（如果需要）
+  readingLogs    ReadingLog[]
+  chatSessions   ChatSession[]
+  cognitiveMaps  CognitiveMap[]
+
+  // 向量化相关字段
+  isVectorized   Boolean  @default(false)  // 是否已向量化
+  vectorizedAt   DateTime?               // 向量化时间
+  namespace      String?                 // 向量命名空间，可能与 id 相同或指向共享向量的 id
+  contentHash    String?                 // 文档内容哈希，用于检测重复内容
+}
+
+// 阅读日志表 - 记录每次阅读会话的详细信息
+model ReadingLog {
+  id             String   @id @default(cuid())
+  sessionDate    DateTime @default(now())
+  startPosition  Float    // 开始滚动位置
+  endPosition    Float    // 结束滚动位置
+  duration       Int      // 本次会话阅读时间（秒）
+  filePath       String?   // 日志文件存储路径
+  
+  paper          Paper    @relation(fields: [paperId], references: [id])
+  paperId        String
+  
+  user           user     @relation(fields: [userId], references: [id])
+  userId         String
+
+  updatedAt      DateTime? @updatedAt
+  messagesCount  Int?      @default(0)
+}
+
+
+model ChatSession {
+  id          String      @id @default(cuid())
+  userId      String      // 对应用户ID
+  paperId     String      // 对应论文ID
+  name        String?     // 可选的会话名称
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  lastMessage DateTime    @default(now()) // 最后一条消息的时间
+  filePath    String      // 存储聊天记录的文件路径
+  
+  // 关联
+  user        user        @relation(fields: [userId], references: [id])
+  paper       Paper       @relation(fields: [paperId], references: [id])
+
+  @@index([userId])
+  @@index([paperId])
+  @@index([userId, paperId]) // 用户和论文的组合索引
+}
+
+// 认知地图模型
+model CognitiveMap {
+  id        String   @id @default(cuid())
+  paperId   String
+  userId    String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // 关联
+  paper     Paper    @relation(fields: [paperId], references: [id])
+  user      user     @relation(fields: [userId], references: [id])
+  topics    Topic[]
+
+  @@unique([paperId, userId])
+}
+
+// 主题模型
+model Topic {
+  id              String    @id @default(cuid())
+  name            String
+  description     String?
+  importance      Float     // 主题在论文中的重要性 (0-1)
+  masteryScore    Float     @default(0) // 用户对该主题的掌握程度 (0-1)
+  cognitiveMapId  String
+
+  // 关联
+  cognitiveMap    CognitiveMap @relation(fields: [cognitiveMapId], references: [id], onDelete: Cascade)
+  outgoingRelations TopicRelation[] @relation("SourceTopic")
+  incomingRelations TopicRelation[] @relation("TargetTopic")
+  assessments     TopicAssessment[]
+}
+
+// 主题间关系模型
+model TopicRelation {
+  id              String  @id @default(cuid())
+  sourceTopicId   String
+  targetTopicId   String
+  weight          Float   // 关系强度 (0-1)
+  type            String  // 关系类型: prerequisite, related, subtopic
+
+  // 关联
+  sourceTopic     Topic   @relation("SourceTopic", fields: [sourceTopicId], references: [id], onDelete: Cascade)
+  targetTopic     Topic   @relation("TargetTopic", fields: [targetTopicId], references: [id], onDelete: Cascade)
+
+  @@unique([sourceTopicId, targetTopicId])
+}
+
+
+// 主题评估记录模型
+model TopicAssessment {
+  id                String   @id @default(cuid())
+  topicId           String
+  accuracy          Float    // 回答准确性 (0-1)
+  depth             Float    // 理解深度 (0-1)
+  comprehensiveness Float    // 回答全面性 (0-1)
+  logicalCoherence  Float    // 逻辑连贯性 (0-1)
+  timestamp         DateTime @default(now())
+
+  // 关联
+  topic             Topic    @relation(fields: [topicId], references: [id], onDelete: Cascade)
+}
