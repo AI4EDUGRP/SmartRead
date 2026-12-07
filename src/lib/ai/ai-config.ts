@@ -66,10 +66,16 @@ embeddings.embedQuery = (text: string) => queryEmbeddings.embedQuery(text);
  * 创建聊天模型实例
  * @param streaming 是否启用流式响应
  * @returns ChatOpenAI实例
+ *
+ * Non-streaming calls are the agents' JSON work (topic extraction, assessment, question
+ * generation); SILICONFLOW_MODEL_FAST lets them use a quicker model than the chat answers.
  */ export function createChatModel(streaming = true) {
+  const model = streaming
+    ? process.env.SILICONFLOW_MODEL_CHAT
+    : process.env.SILICONFLOW_MODEL_FAST || process.env.SILICONFLOW_MODEL_CHAT;
   return new ChatOpenAI({
-    model: process.env.SILICONFLOW_MODEL_CHAT,
-    modelName: process.env.SILICONFLOW_MODEL_CHAT,
+    model,
+    modelName: model,
     temperature: 0.2,
     openAIApiKey: process.env.SILICONFLOW_API_KEY,
     apiKey: process.env.SILICONFLOW_API_KEY,

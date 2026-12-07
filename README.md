@@ -48,8 +48,8 @@ The original source code was not available. Only a compiled deployment was. This
   - **Config files** (`next.config.ts`, `tsconfig.json`, `tailwind.config.ts`, `postcss.config.mjs`). These are written to match the original build's behaviour.
 - **Changed from the original:** `src/lib/ai/ai-config.ts` sends NVIDIA's required `input_type` (`passage` for indexing, `query` for search) on embedding requests. Set `EMBEDDING_INPUT_TYPE=off` to restore the original SiliconFlow behaviour.
 
-## Known issues (present in the original too)
+## Fixes made after recovery
 
-- `/dashboard/read-history` logs React hydration warning #418. Dates are rendered with `toLocaleString()` on the server, and the server's locale and timezone differ from the browser's.
-- Recommended questions take a few minutes with a reasoning model. Each one chains about six LLM calls. A fast model such as `nemotron-3.5-bolt-e4b` brings this down to seconds.
-- The chat session is re-saved on every streamed chunk.
+- **Faster recommendations.** The agents' background JSON calls can use a separate fast model (`SILICONFLOW_MODEL_FAST`), while chat answers keep `SILICONFLOW_MODEL_CHAT`. An answer plus recommendations went from about 4 minutes to about 30 seconds. Topic IDs that a smaller model returns are mapped back to topic names.
+- **Fewer saves.** The chat session is saved to the server once a reply finishes, not on every streamed chunk (about 130 requests → 2 per answer).
+- **No hydration warning.** Read-history dates are formatted after hydration in the browser's locale, which removes React warning #418.

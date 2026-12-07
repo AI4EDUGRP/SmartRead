@@ -532,8 +532,17 @@ export function ChatProvider({
   }, [paperId, sessionManager]);
   // 聊天状态更新时保存
   useEffect(() => {
-    saveAndSync();
-  }, [state.messages, state.chatSessionId, state.recommendedQuestions, saveAndSync]);
+    // While a reply streams, every chunk changes messages: keep those local and save to the
+    // server once the reply has finished (beforeunload still covers a mid-stream close).
+    if (state.messages.some((msg) => msg.status === "loading")) saveToSessionStorage();
+    else saveAndSync();
+  }, [
+    state.messages,
+    state.chatSessionId,
+    state.recommendedQuestions,
+    saveAndSync,
+    saveToSessionStorage,
+  ]);
   // 用户偏好更新时保存
   useEffect(() => {
     if (paperId && sessionManager) {

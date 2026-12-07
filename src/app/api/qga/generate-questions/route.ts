@@ -1,4 +1,5 @@
 import type { ChatMessage } from "@/types/chat";
+import type { TopicNode } from "@/types/cognitive-map";
 import { NextRequest, NextResponse } from "next/server";
 import { createChatModel } from "@/lib/ai/ai-config";
 import path from "path";
@@ -113,6 +114,24 @@ Return a JSON array with exactly ${count} questions, each with the properties:
       parsedResponse = {
         questions: [],
       };
+    }
+    // Smaller models sometimes answer with topic ids instead of names: show names either way.
+    const topicNames = new Map<string, string>();
+    const topicNodes: TopicNode[] = [
+      ...(cognitiveState.weakTopics ?? []),
+      ...(cognitiveState.strongTopics ?? []),
+      ...(cognitiveState.unexploredTopics ?? []),
+      ...(cognitiveState.topicConnections ?? []).flatMap(
+        (conn: { source: TopicNode; target: TopicNode }) => [conn.source, conn.target],
+      ),
+    ];
+    topicNodes.forEach((node) => topicNames.set(node.id, node.name));
+    for (const question of parsedResponse.questions) {
+      if (Array.isArray(question.relatedTopics)) {
+        question.relatedTopics = question.relatedTopics.map(
+          (topic: string) => topicNames.get(topic) ?? topic,
+        );
+      }
     }
     return NextResponse.json(parsedResponse);
   } catch (error) {

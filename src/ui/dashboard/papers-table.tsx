@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Table, Pagination, Spin, Typography, Tag, Button } from "antd";
 import { FileTextOutlined, ClockCircleOutlined } from "@ant-design/icons";
 import Link from "next/link";
@@ -33,6 +33,10 @@ export default function PapersTable({
   const [pagination, setPagination] = useState(initialPagination);
   // 加载状态
   const [loading, setLoading] = useState(false);
+  // Dates are formatted in the browser's locale/timezone, which the server can't know:
+  // render them only after hydration to avoid a server/client text mismatch.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
   /**
    * 获取指定页码的论文数据
    *
@@ -149,7 +153,7 @@ export default function PapersTable({
               marginRight: 8,
             }}
           />
-          {new Date(date).toLocaleString()}
+          {mounted ? new Date(date).toLocaleString() : null}
         </span>
       ),
     },
