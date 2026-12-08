@@ -1,10 +1,10 @@
+import { ensureLocalUpload } from "@/lib/upload-storage";
 import { PDFLoader } from "@langchain/community/document_loaders/fs/pdf";
 import { RecursiveCharacterTextSplitter } from "langchain/text_splitter";
 import { PineconeStore } from "@langchain/pinecone";
 import { Document } from "langchain/document";
 import prisma from "@/lib/prisma";
 import { calculateContentHash, pineconeIndex, embeddings } from "../ai/ai-config";
-import path from "path";
 /**
  * PDF处理与向量存储模块
  *
@@ -22,7 +22,7 @@ import path from "path";
  */ export async function processPdfAndStoreVectors(filePath: string, paperId: string) {
   try {
     // 加载PDF文件
-    const loader = new PDFLoader(path.join(process.cwd(), `${filePath}`));
+    const loader = new PDFLoader(await ensureLocalUpload(filePath));
     const rawDocs = await loader.load();
     // 将PDF内容分割为适当大小的文本块
     const textSplitter = new RecursiveCharacterTextSplitter({

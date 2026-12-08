@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import prisma from "@/lib/prisma";
+import { ensureLocalUpload } from "@/lib/upload-storage";
 import { PDFLoader } from "@langchain/community/document_loaders/fs/pdf";
 import { RecursiveCharacterTextSplitter } from "langchain/text_splitter";
-import { join } from "path";
 import { calculateContentHash, createChatModel } from "@/lib/ai/ai-config";
 export async function POST(request: NextRequest) {
   try {
@@ -50,7 +50,7 @@ export async function POST(request: NextRequest) {
       );
     }
     // 加载 PDF 内容
-    const fullPdfPath = join(process.cwd(), pdfUrl);
+    const fullPdfPath = await ensureLocalUpload(pdfUrl);
     const loader = new PDFLoader(fullPdfPath);
     const docs = await loader.load();
     // 提取前几页内容用于分析

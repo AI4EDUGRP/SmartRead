@@ -52,4 +52,5 @@ The original source code was not available. Only a compiled deployment was. This
 
 - **Faster recommendations.** The agents' background JSON calls can use a separate fast model (`SILICONFLOW_MODEL_FAST`), while chat answers keep `SILICONFLOW_MODEL_CHAT`. An answer plus recommendations went from about 4 minutes to about 30 seconds. Topic IDs that a smaller model returns are mapped back to topic names.
 - **Fewer saves.** The chat session is saved to the server once a reply finishes, not on every streamed chunk (about 130 requests → 2 per answer).
+- **PDFs survive restarts.** When the `AWS_*` storage variables are set (Neon Object Storage, bucket `uploads`), every upload is also stored in the bucket. A PDF missing from disk is downloaded back on first use. `scripts/backfill-uploads.mjs` copies existing PDFs into the bucket. `/api/files` now only serves files under `uploads/`. The original served any file in the app folder.
 - **No hydration warning.** Read-history dates are formatted after hydration in the browser's locale, which removes React warning #418.

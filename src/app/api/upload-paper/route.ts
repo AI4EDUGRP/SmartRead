@@ -1,3 +1,4 @@
+import { storeUpload } from "@/lib/upload-storage";
 import { NextRequest, NextResponse } from "next/server";
 import { writeFile, mkdir } from "fs/promises";
 import { join } from "path";
@@ -63,6 +64,8 @@ export async function POST(request: NextRequest) {
     await writeFile(filePath, buffer);
     // Relative path for database storage
     const relativePath = `/uploads/${year}/${month}/${day}/${fileName}`;
+    // Keep a copy in object storage: the server's disk does not survive restarts
+    await storeUpload(relativePath, buffer);
     // Create record in database - updated to match the corrected schema
     const paperRecord = await prisma.paper.create({
       data: {

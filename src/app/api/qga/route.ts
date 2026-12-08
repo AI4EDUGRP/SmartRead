@@ -1,10 +1,10 @@
+import { ensureLocalUpload } from "@/lib/upload-storage";
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { CognitiveInferenceAgent } from "@/lib/agents/cognitive-inference-agent";
 import { QuestionGenerationAgent } from "@/lib/agents/question-generation-agent";
 import { PDFLoader } from "@langchain/community/document_loaders/fs/pdf";
 import prisma from "@/lib/prisma";
-import path from "path";
 export async function POST(req: NextRequest) {
   try {
     // 验证用户身份
@@ -114,7 +114,7 @@ async function fetchPaperContent(filePath: string) {
   // 实际实现中，这里应该是从存储系统获取PDF内容并转换为文本
   // 简化示例返回模拟内容
   try {
-    const loader = new PDFLoader(path.join(process.cwd(), filePath));
+    const loader = new PDFLoader(await ensureLocalUpload(filePath));
     const rawDocs = await loader.load();
     // 模拟返回
     return rawDocs.map((doc) => doc.pageContent).join("\n");

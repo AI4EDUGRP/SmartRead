@@ -1,9 +1,9 @@
+import { ensureLocalUpload } from "@/lib/upload-storage";
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import prisma from "@/lib/prisma";
 import { CognitiveInferenceAgent } from "@/lib/agents/cognitive-inference-agent";
 import { PDFLoader } from "@langchain/community/document_loaders/fs/pdf";
-import path from "path";
 import type { TopicEdge } from "@/types/cognitive-map";
 
 type AssessmentScores = {
@@ -393,7 +393,7 @@ async function fetchPaperContent(filePath: string) {
   // 简化示例返回模拟内容
   try {
     console.log(`fetchPaperContent - Loading PDF from: ${filePath}`);
-    const loader = new PDFLoader(path.join(process.cwd(), filePath));
+    const loader = new PDFLoader(await ensureLocalUpload(filePath));
     const rawDocs = await loader.load();
     const combinedContent = rawDocs.map((doc) => doc.pageContent).join("\n");
     console.log(

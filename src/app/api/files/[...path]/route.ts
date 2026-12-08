@@ -2,13 +2,22 @@ import type { NextRequest } from "next/server";
 import { readFile } from "fs/promises";
 import path from "path";
 import { stat } from "fs/promises";
+import { ensureLocalUpload } from "@/lib/upload-storage";
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ path: string[] }> },
 ) {
   try {
     // 从URL参数构建文件路径
-    const filePath = path.join(process.cwd(), ...(await params).path);
+    // Only uploaded papers are served; restores them from object storage if the disk lost them.
+    let filePath: string;
+    try {
+      filePath = await ensureLocalUpload(path.join(...(await params).path));
+    } catch {
+      return new Response("找不到文件", {
+        status: 404,
+      });
+    }
     // 验证文件是否存在
     try {
       const stats = await stat(filePath);
