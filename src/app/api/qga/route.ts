@@ -1,4 +1,4 @@
-import { ensureLocalUpload } from "@/lib/upload-storage";
+import { ensureLocalUpload } from "@/lib/persistent-files";
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { CognitiveInferenceAgent } from "@/lib/agents/cognitive-inference-agent";

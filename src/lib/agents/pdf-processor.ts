@@ -1,4 +1,4 @@
-import { ensureLocalUpload } from "@/lib/upload-storage";
+import { ensureLocalUpload } from "@/lib/persistent-files";
 import { PDFLoader } from "@langchain/community/document_loaders/fs/pdf";
 import { RecursiveCharacterTextSplitter } from "langchain/text_splitter";
 import { PineconeStore } from "@langchain/pinecone";

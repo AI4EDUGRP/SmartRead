@@ -1,5 +1,6 @@
-// Copy every file under an uploads/ folder into the object storage bucket (skips ones already there).
-// Usage: node --env-file=.env scripts/backfill-uploads.mjs [uploads-dir]
+// Copy every file under an uploads/ or storage/ folder into the object storage bucket, skipping ones
+// already there. Keys are "<folder name>/<relative path>", as in src/lib/persistent-files.ts.
+// Usage: node --env-file=.env scripts/backfill-uploads.mjs [dir]   (default: uploads)
 import { HeadObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { readdir, readFile } from "fs/promises";
 import path from "path";
@@ -14,8 +15,7 @@ let skipped = 0;
 for (const entry of await readdir(dir, { recursive: true, withFileTypes: true })) {
   if (!entry.isFile()) continue;
   const file = path.join(entry.parentPath, entry.name);
-  // same key scheme as src/lib/upload-storage.ts: "uploads/<yyyy>/<mm>/<dd>/<file>"
-  const key = ["uploads", ...path.relative(dir, file).split(path.sep)].join("/");
+  const key = [path.basename(dir), ...path.relative(dir, file).split(path.sep)].join("/");
   try {
     await s3.send(new HeadObjectCommand({ Bucket: bucket, Key: key }));
     skipped++;
@@ -28,7 +28,7 @@ for (const entry of await readdir(dir, { recursive: true, withFileTypes: true })
       Bucket: bucket,
       Key: key,
       Body: await readFile(file),
-      ContentType: "application/pdf",
+      ContentType: file.endsWith(".pdf") ? "application/pdf" : "application/json",
     }),
   );
   copied++;

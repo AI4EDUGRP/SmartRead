@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import prisma from "@/lib/prisma";
-import { ensureLocalUpload } from "@/lib/upload-storage";
+import { ensureLocalUpload } from "@/lib/persistent-files";
 import { PDFLoader } from "@langchain/community/document_loaders/fs/pdf";
 import { RecursiveCharacterTextSplitter } from "langchain/text_splitter";
 import { calculateContentHash, createChatModel } from "@/lib/ai/ai-config";

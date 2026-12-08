@@ -8,6 +8,7 @@ import { RunnableSequence } from "@langchain/core/runnables";
 import prisma from "@/lib/prisma";
 import path from "path";
 import ensureDirectory from "@/lib/func/ensure-directory";
+import { persistFile, restoreFile } from "@/lib/persistent-files";
 import fs from "fs";
 import { CognitiveInferenceAgent } from "@/lib/agents/cognitive-inference-agent";
 import type { TopicEdge } from "@/types/cognitive-map";
@@ -120,6 +121,7 @@ async function appendToReadingLog(
     );
     const filePath = path.join(logDir, `${logId}.json`);
     await ensureDirectory(logDir);
+    await restoreFile(filePath);
     let logData = fs.existsSync(filePath)
       ? JSON.parse(fs.readFileSync(filePath, "utf-8"))
       : {
@@ -137,7 +139,9 @@ async function appendToReadingLog(
       understandingLevel,
     };
     logData.conversation.push(conversationEntry);
-    fs.writeFileSync(filePath, JSON.stringify(logData, null, 2));
+    const logJson = JSON.stringify(logData, null, 2);
+    fs.writeFileSync(filePath, logJson);
+    await persistFile(filePath, logJson);
     // 计算文件的相对路径，用于存储在数据库中
     const relativePath = `storage/logs/${readingLog.userId}/${readingLog.paperId}/${logId}.json`;
     // 更新ReadingLog记录，添加filePath和messagesCount

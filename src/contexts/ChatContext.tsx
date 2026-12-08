@@ -268,6 +268,8 @@ export function ChatProvider({
   }, [state.isVectorized]);
   // 保存状态到SessionStorage
   const saveToSessionStorage = useCallback(() => {
+    // Read the latest state: sendMessage calls this after awaits, when its captured copy is stale.
+    const state = getCurrentState();
     if (!paperId || !sessionManager) return;
     try {
       // 保存用户偏好
@@ -317,6 +319,9 @@ export function ChatProvider({
   ]);
   // 同步到服务器
   const syncToServer = useCallback(async () => {
+    // Latest state, for the same reason as saveToSessionStorage: a stale copy would overwrite
+    // the saved chat with an older message list.
+    const state = getCurrentState();
     if (!paperId || state.messages.length === 0) return;
     try {
       // 确保不存储loading状态的消息

@@ -1,3 +1,4 @@
+import { restoreFile } from "@/lib/persistent-files";
 import type { ChatMessage } from "@/types/chat";
 import type { TopicNode } from "@/types/cognitive-map";
 import { NextRequest, NextResponse } from "next/server";
@@ -152,7 +153,7 @@ Return a JSON array with exactly ${count} questions, each with the properties:
   try {
     // 构建文件路径
     const userDir = path.join(process.cwd(), "storage", "chat-sessions", userId);
-    const chatFile = path.join(userDir, paperId, "chat.json");
+    const chatFile = await restoreFile(path.join(userDir, paperId, "chat.json"));
     // 检查文件是否存在
     if (!fs.existsSync(chatFile)) {
       return [];

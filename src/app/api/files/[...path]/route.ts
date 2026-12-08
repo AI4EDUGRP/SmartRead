@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server";
 import { readFile } from "fs/promises";
 import path from "path";
 import { stat } from "fs/promises";
-import { ensureLocalUpload } from "@/lib/upload-storage";
+import { ensureLocalUpload } from "@/lib/persistent-files";
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ path: string[] }> },

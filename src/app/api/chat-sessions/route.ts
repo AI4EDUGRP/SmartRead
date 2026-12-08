@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import prisma from "@/lib/prisma";
 import { ensureDir, writeFile, readFile, pathExists } from "fs-extra";
+import { persistFile, restoreFile } from "@/lib/persistent-files";
 import path from "path";
 import fs from "fs";
 import type { ChatMessage } from "@/types/chat";
@@ -61,7 +62,9 @@ export async function GET(request: NextRequest) {
     let recommendedQuestions = [];
     // 如果数据库有记录，则使用记录中的文件路径读取文件
     if (chatSession) {
-      const filePath = path.join(process.cwd(), "storage", "chat-sessions", chatSession.filePath);
+      const filePath = await restoreFile(
+        path.join(process.cwd(), "storage", "chat-sessions", chatSession.filePath),
+      );
       if (await pathExists(filePath)) {
         const fileContent = await readFile(filePath, "utf8");
         const data = JSON.parse(fileContent);
@@ -72,7 +75,7 @@ export async function GET(request: NextRequest) {
       }
     } else {
       // 如果数据库没有记录，则尝试通过构建路径直接查找文件
-      const filePath = buildChatFilePath(userId, paperId);
+      const filePath = await restoreFile(buildChatFilePath(userId, paperId));
       const relativeFilePath = `${userId}/${paperId}/chat.json`;
       if (await pathExists(filePath)) {
         const fileContent = await readFile(filePath, "utf8");
@@ -135,6 +138,7 @@ export async function POST(req: NextRequest) {
     const relativeFilePath = `${userId}/${paperId}/chat.json`;
     // 构建目录
     await ensureUserPaperDir(userId, paperId);
+    await restoreFile(filePath);
     // 如果是新建会话请求，但已有旧文件，则备份旧文件
     if (createNew && (await pathExists(filePath))) {
       const timestamp = new Date().getTime();
@@ -165,7 +169,9 @@ export async function POST(req: NextRequest) {
       recommendedQuestions: recommendedQuestions || [],
     };
     // 写入文件
-    await writeFile(filePath, JSON.stringify(chatData, null, 2));
+    const chatJson = JSON.stringify(chatData, null, 2);
+    await writeFile(filePath, chatJson);
+    await persistFile(filePath, chatJson);
     // 获取当前时间
     const now = new Date();
     // 检查数据库中是否存在聊天会话记录
@@ -225,13 +231,16 @@ export async function POST(req: NextRequest) {
         // 构建阅读日志路径
         const readingLogDir = path.join(process.cwd(), "storage", "logs", userId, paperId);
         const readingLogPath = path.join(readingLogDir, `${readingLogId}.json`);
+        await restoreFile(readingLogPath);
         if (await pathExists(readingLogPath)) {
           const logContent = await readFile(readingLogPath, "utf8");
           const logData = JSON.parse(logContent);
           // 更新日志数据以包含推荐问题
           logData.recommendedQuestions = recommendedQuestions;
           // 写回日志文件
-          await writeFile(readingLogPath, JSON.stringify(logData, null, 2));
+          const logJson = JSON.stringify(logData, null, 2);
+          await writeFile(readingLogPath, logJson);
+          await persistFile(readingLogPath, logJson);
           console.log(`Updated reading log ${readingLogId} with recommended questions`);
         }
       } catch (logError) {
